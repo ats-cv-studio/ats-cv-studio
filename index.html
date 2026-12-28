@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ATS-Friendly CV Builder</title>
+<style>
+:root{--primary:#0f172a;--accent:#2563eb;--border:#cbd5e1;--text:#1e293b}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Segoe UI',Roboto,Arial,sans-serif;background:#f1f5f9;color:var(--text);line-height:1.5}
+.topbar{background:var(--primary);color:#fff;padding:12px 24px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+.topbar h1{margin:0;font-size:1.15rem}
+.actions{display:flex;flex-wrap:wrap;gap:10px}
+.note{width:100%;text-align:right;font-size:.75rem;color:#cbd5e1}
+button{cursor:pointer;border:1px solid var(--border);border-radius:6px;padding:8px 14px;font-family:inherit;font-size:.88rem;font-weight:600;background:#fff;color:var(--text)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.danger{background:#fee2e2;border-color:#fecaca;color:#b91c1c}
+:focus-visible{outline:3px solid #60a5fa;outline-offset:2px}
+main{max-width:1440px;margin:20px auto;padding:0 16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+.editor{background:#fff;border-radius:10px;padding:20px;border:1px solid #e2e8f0}
+h2{font-size:1rem;margin:20px 0 10px;border-top:1px solid #e2e8f0;padding-top:16px}
+h2:first-child{margin-top:0;border:0;padding:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:block;font-size:.82rem;font-weight:600;margin-bottom:8px}
+input,textarea{width:100%;margin-top:3px;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-family:inherit;font-size:.9rem;font-weight:400;color:var(--text)}
+textarea{resize:vertical;min-height:80px}
+#gallery{display:none;max-width:1320px;margin:24px auto;padding:0 12px;text-align:center}
+.picking #gallery{display:block}
+.picking main,.picking .actions,.picking .note{display:none}
+#thumbs{display:grid;grid-template-columns:repeat(auto-fill,240px);justify-content:center;gap:20px}
+.tcard{position:relative;background:#fff;border:2px solid var(--border);border-radius:10px;overflow:hidden;transition:.2s}
+.tcard:hover,.tcard:focus-within,.tcard.active{border-color:var(--accent);transform:translateY(-4px);box-shadow:0 10px 24px #0002}
+.thumb{height:334px;overflow:hidden;text-align:left}
+.thumb .cv{width:794px;max-width:none;margin:0;box-shadow:none;transform:scale(.297);transform-origin:top left}
+.pick{width:100%;border:0;border-top:1px solid var(--border);border-radius:0}
+.pick small{display:block;font-weight:400;color:#475569}
+.pick::after{content:"";position:absolute;inset:0}
+.swatches{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.swatches button{width:30px;height:30px;padding:0;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--border)}
+.swatches button.active{box-shadow:0 0 0 3px var(--accent)}
+.swatches input{width:44px;height:32px;margin:0;padding:2px}
+.swatches span{font-size:.82rem;font-weight:600;width:100%}
+#meter{background:#eff6ff;border-radius:8px;padding:10px 12px;font-size:.85rem;margin-top:14px}
+#meter progress{width:100%;accent-color:var(--accent)}
+#presets button{width:auto;height:auto;padding:5px 10px;border-radius:6px;box-shadow:none;border:1px solid var(--border)}
+.chip{margin:3px;padding:3px 9px;font-size:.8rem}
+.card{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;margin-bottom:12px}
+#kwResult{margin-top:10px;padding:12px;background:#f8fafc;border-radius:8px;font-size:.88rem}
+.preview{position:sticky;top:120px;max-height:calc(100vh - 135px);overflow:auto}
+
+.cv{--t:#111827;--c:#111827;--line:#6b7280;background:#fff;color:var(--t);max-width:794px;min-height:1123px;margin:auto;padding:40px 46px;box-shadow:0 4px 20px #0002;font-family:Arial,Helvetica,sans-serif;font-size:10pt;overflow-wrap:anywhere}
+.cv header{border-bottom:2px solid var(--c);padding-bottom:10px;margin-bottom:14px}
+.cv h1{margin:0;font-size:23pt;line-height:1.15;color:var(--c)}
+.cv .title{font-weight:600;font-size:11.5pt;margin:3px 0 6px;color:var(--c)}
+.cv .contact{font-size:9.6pt}
+.cv h3{font-size:11pt;text-transform:uppercase;letter-spacing:.7px;color:var(--c);border-bottom:1px solid var(--line);padding-bottom:3px;margin:14px 0 8px;break-after:avoid}
+.cv p{margin:0}
+.item{margin-bottom:10px;break-inside:avoid}
+.row{display:flex;justify-content:space-between;gap:10px}
+.sub{opacity:.85;font-size:9.6pt;font-style:italic}
+.cv ul{margin:3px 0 0;padding-left:18px}
+.cv.classic h1{text-transform:uppercase}
+.cv.modern{--c:#1d4ed8;--line:#bfdbfe;font-family:'Segoe UI',Calibri,Arial,sans-serif}
+.cv.executive{--c:#0f172a;--line:#334155;font-family:Georgia,'Times New Roman',serif}
+.cv.executive .title{font-style:italic;font-weight:400}
+.cv.compact{--c:#0f766e;--line:#cbd5e1;font-family:Calibri,'Segoe UI',Arial,sans-serif;font-size:9.5pt;line-height:1.38;padding:30px 38px}
+.cv.compact h3{margin:10px 0 5px}
+.cv.compact .item{margin-bottom:6px}
+
+.cv.elegant{--c:#7c2d12;--line:#d6b8a8;font-family:Cambria,Georgia,serif}
+.cv.elegant header{text-align:center;border-bottom:4px double var(--c)}
+.cv.elegant h3{text-align:center}
+.cv.bold{--c:#6d28d9;font-family:'Trebuchet MS',Arial,sans-serif}
+.cv.bold header{border:0;border-left:8px solid var(--c);padding:0 0 0 14px}
+.cv.bold h3{border:0;border-left:5px solid var(--c);padding:0 0 0 8px}
+.cv.banner{--c:#1e3a5f;font-family:'Segoe UI',Calibri,Arial,sans-serif}
+.cv.banner header{background:var(--c);color:#fff;border:0;border-radius:8px;padding:22px 24px}
+.cv.banner header h1,.cv.banner header .title{color:#fff}
+.cv.fresh{--c:#0e7490;font-family:'Segoe UI',Arial,sans-serif}
+.cv.fresh header{background:color-mix(in srgb,var(--c) 10%,#fff);border-bottom:4px solid var(--c);padding:18px 20px}
+.cv.fresh h3{background:color-mix(in srgb,var(--c) 10%,#fff);border:0;border-radius:4px;padding:4px 9px}
+.cv.timeline{--c:#4338ca;--line:#c7d2fe;font-family:Calibri,'Segoe UI',Arial,sans-serif;font-size:10.5pt}
+.cv.timeline .item{border-left:2px solid var(--line);padding-left:14px;position:relative}
+.cv.timeline .item::before{content:"";position:absolute;left:-6px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--c)}
+.cv.timeline .item{margin-left:5px}
+.cv.split{--c:#9f1239;--line:#e5e7eb;font-family:Arial,Helvetica,sans-serif}
+.cv.split .sec{display:grid;grid-template-columns:135px minmax(0,1fr);gap:18px;border-top:1px solid var(--line);padding:12px 0}
+.cv.split header+.sec{border-top:0}
+.cv.split h3{margin:0;border:0}
+.ph{opacity:.5;font-style:italic}
+.avatar{width:120px;height:120px;border-radius:50%;object-fit:cover;flex:none;display:grid;place-items:center;background:#e2e8f0;color:#334155;font-size:30pt;font-weight:700;border:4px solid #fff;box-shadow:0 0 0 2px var(--c)}
+.cv.photo{--c:#0369a1;--line:#bae6fd;font-family:'Segoe UI',Arial,sans-serif}
+.cv.photo header{display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:center;gap:20px}
+.chips span{display:inline-block;border:1px solid var(--c);border-radius:20px;padding:2px 10px;margin:0 5px 5px 0}
+.cv.cr,.preview .cv.cr{padding:0}
+.cv.cr{font-family:'Segoe UI',Calibri,Arial,sans-serif;font-size:9.8pt}
+.cr .wrap{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:1123px}
+.cr aside{padding:28px 20px;background:color-mix(in srgb,var(--c) 10%,#fff)}
+.cr .main{padding:28px 26px}
+.cr aside .avatar{margin:0 auto 18px}
+.cr aside .row{display:block}
+.cr .contact div{margin-bottom:5px}
+.cr header{border:0;padding:0}
+.skill{margin-bottom:8px}
+.skill i{display:block;height:6px;border-radius:6px;background:#8884}
+.skill i b{display:block;height:100%;border-radius:6px;background:var(--c)}
+.cv.side{--c:#1e293b}
+.side aside{background:var(--c);color:#fff}
+.side aside h3{color:#fff;border-color:#fff5}
+.side aside .skill i b{background:#38bdf8}
+.cv.blush{--c:#be185d;--line:#fbcfe8}
+.blush h1{font-family:Georgia,serif}
+.blush aside .avatar{border-radius:30px}
+.blush h3{border-bottom:3px dotted var(--c)}
+.cv.right{--c:#047857;--line:#a7f3d0}
+.right .wrap{grid-template-columns:minmax(0,1fr) 240px}
+.right aside{order:2}
+.right h3{border:0;border-left:6px solid var(--c);padding-left:8px}
+.cv.hero{--c:#c2410c;--line:#fed7aa}
+.hero>header{display:flex;gap:24px;align-items:center;background:linear-gradient(120deg,var(--c),#111827);color:#fff;padding:28px 30px;margin:0}
+.hero>header h1,.hero>header .title{color:#fff}
+.hero .wrap{min-height:940px}
+@media screen and (max-width:600px){.preview .cr .wrap{display:block}}
+@media screen and (max-width:600px){.preview .cv.split .sec{display:block}}
+@media screen and (max-width:600px){#thumbs{grid-template-columns:repeat(2,160px);gap:10px}.thumb{height:223px}.thumb .cv{transform:scale(.198)}}
+@media screen and (max-width:1024px){main{grid-template-columns:minmax(0,1fr)}.preview{position:static;max-height:none}.topbar{position:static}.preview .cv{padding:26px 22px;min-height:0}}
+@media(max-width:600px){.grid{grid-template-columns:1fr}}
+@page{size:A4;margin:11mm 13mm}
+@media print{
+  .cr .wrap{min-height:270mm}
+  .hero .wrap{min-height:230mm}
+  .sec:has(.ph){display:none}
+  body{background:#fff}
+  .topbar,.editor,#gallery{display:none!important}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  main,.picking main{display:block;margin:0;padding:0;max-width:none}
+  .preview{position:static;max-height:none;overflow:visible}
+  .cv,.cv.compact{box-shadow:none;padding:0;max-width:none;min-height:0}
+}
+</style>
+</head>
+<body class="picking">
+<header class="topbar">
+  <h1>ATS CV Builder &amp; Keyword Checker</h1>
+  <div class="actions">
+    <button type="button" id="sampleBtn">Load sample CV</button>
+    <button type="button" id="resetBtn">Clear all</button>
+    <button type="button" class="primary" id="printBtn">Print / Save PDF</button>
+  </div>
+  <div class="note" id="adNote" hidden>“Load sample CV” and “Print / Save PDF” also open a sponsored ad in a new tab.</div>
+</header>
+
+<section id="gallery">
+  <h2>Choose your CV template</h2>
+  <p>Pick a design you like. You can change it at any time without losing your details.</p>
+  <div id="thumbs"></div>
+</section>
+
+<main>
+  <section class="editor">
+    <button type="button" id="backBtn">← Change template</button>
+    <div id="meter"></div>
+    <h2>Colours</h2>
+    <div class="swatches" id="headSw"></div>
+    <div class="swatches" id="textSw"></div>
+    <h2>Personal details</h2>
+    <div class="grid">
+      <label>Full name<input data-f="fullName"></label>
+      <label>Target job title<input data-f="jobTitle"></label>
+      <label>Email<input data-f="email" type="email"></label>
+      <label>Phone<input data-f="phone" type="tel"></label>
+      <label>Location<input data-f="location"></label>
+      <label>LinkedIn / portfolio<input data-f="link"></label>
+    </div>
+    <label>Profile photo (for Photo and Creative templates)<input type="file" id="photo" accept="image/*"></label>
+    <button type="button" id="noPhoto">Remove photo</button>
+    <h2>Professional summary</h2>
+    <label>3–4 lines with your strengths and results<textarea data-f="summary"></textarea></label>
+    <h2>Work experience</h2>
+    <div id="experience"></div>
+    <button type="button" data-add="experience">+ Add experience</button>
+    <h2>Education</h2>
+    <div id="education"></div>
+    <button type="button" data-add="education">+ Add education</button>
+    <h2>Core skills</h2>
+    <label>Separate with commas. For skill bars, add a level from 1 to 5, e.g. Excel:5 (default 4)<textarea data-f="skills"></textarea></label>
+    <h2>More sections</h2>
+    <div id="custom"></div>
+    <div class="swatches" id="presets"></div>
+    <h2>Job keyword checker</h2>
+    <label>Paste the job description<textarea id="jd"></textarea></label>
+    <button type="button" class="primary" id="kwBtn">Check keywords</button>
+    <div id="kwResult" aria-live="polite">Compares the job advert with your CV and lists words you have not used yet. It is a simple word match, not a real ATS score.</div>
+  </section>
+  <section class="preview"><article id="cv"></article></section>
+</main>
+
+<script>
+(() => {
+  // Oyage ad link eka methana danna (https://...). Sample CV saha Print buttons dekatama. Hishwa nam ad na.
+  const AD_URL = "";
+  const KEY = "ats_cv_builder_state_v2";
+  const $ = (id) => document.getElementById(id);
+
+  const TEMPLATES = {
+    classic: ["Classic", "Traditional lines and layout"],
+    modern: ["Modern Accent", "Subtle blue accents"],
+    executive: ["Executive Serif", "Formal serif style"],
+    compact: ["Compact Analyst", "Fits more content"],
+    elegant: ["Elegant Center", "Centred, refined style"],
+    bold: ["Bold Bar", "Strong side accent bars"],
+    banner: ["Navy Banner", "Eye-catching dark header"],
+    fresh: ["Fresh Teal", "Soft colour blocks"],
+    timeline: ["Timeline", "Career path with markers"],
+    split: ["Side Headings", "Magazine-style layout"],
+    photo: ["Photo Classic", "One column with your picture"],
+    side: ["Navy Sidebar", "Two columns, icons, skill bars"],
+    blush: ["Blush Creative", "Soft colours, rounded photo"],
+    right: ["Green Right Column", "Details on the right"],
+    hero: ["Sunset Banner", "Big photo header, two columns"]
+  };
+  const LISTS = {
+    experience: { name: "Position", fields: { role: "Job title", company: "Company", location: "Location", period: "Duration", bullets: "Achievements (one per line)" } },
+    custom: { name: "Section", fields: { title: "Section heading", bullets: "Details (one per line)" } },
+    education: { name: "Education", fields: { degree: "Qualification", institution: "University / institute", period: "Duration", details: "GPA / honours / modules" } }
+  };
+  const blank = () => ({ template: "classic", color: "", text: "", photo: "", fullName: "", jobTitle: "", email: "", phone: "", location: "", link: "", summary: "", skills: "", experience: [], education: [], custom: [] });
+  const sample = () => ({
+    ...blank(),
+    fullName: "Emily Carter",
+    jobTitle: "Marketing Coordinator",
+    email: "emily.carter@example.com",
+    phone: "(512) 555-0147",
+    location: "Austin, TX",
+    link: "linkedin.com/in/your-name",
+    summary: "Results-driven marketing professional with 3+ years of experience in digital campaigns, content strategy and analytics. Known for turning data into campaigns that grow engagement and leads.",
+    skills: "Digital Marketing, SEO, Google Analytics, Content Strategy, Email Marketing, Social Media, Microsoft Excel, Project Management",
+    experience: [
+      { role: "Marketing Coordinator", company: "Example Media Group", location: "Austin, TX", period: "Jun 2023 – Present", bullets: "Managed 15+ digital campaigns, increasing qualified leads by 28%.\nGrew email open rates from 18% to 26% through A/B testing.\nBuilt weekly performance dashboards for leadership." },
+      { role: "Marketing Assistant", company: "Sample Retail Co.", location: "Dallas, TX", period: "Jan 2022 – May 2023", bullets: "Created social content that grew followers by 40%.\nCoordinated 6 in-store promotional events." }
+    ],
+    education: [{ degree: "B.S. in Marketing", institution: "Example State University", period: "2018 – 2021", details: "GPA: 3.7/4.0, Dean’s List" }],
+    custom: [
+      { title: "Certifications", bullets: "Google Analytics Certification" },
+      { title: "Languages", bullets: "English (native)\nSpanish (conversational)" }
+    ]
+  });
+
+  function load() {
+    const s = blank();
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY)) || {};
+      for (const k in s) {
+        if (Array.isArray(s[k])) { if (Array.isArray(saved[k])) s[k] = saved[k].filter(Boolean); }
+        else if (typeof saved[k] === "string") s[k] = saved[k];
+      }
+    } catch (e) {}
+    if (!TEMPLATES[s.template]) s.template = "classic";
+    for (const k of ["color", "text"]) if (!/^#[0-9a-f]{6}$/i.test(s[k])) s[k] = "";
+    if (!/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(s.photo)) s.photo = "";
+    return s;
+  }
+  let state = load();
+
+  const esc = (v) => String(v || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function update() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+    renderPreview();
+  }
+
+  function renderEditor() {
+    document.querySelectorAll("[data-f]").forEach((el) => el.value = state[el.dataset.f]);
+    swatches("headSw", "color", "Heading colour", ["#111827", "#1d4ed8", "#0f766e", "#166534", "#7c2d12", "#9f1239", "#6d28d9"]);
+    swatches("textSw", "text", "Text colour", ["#111827", "#000000", "#374151", "#1e3a5f", "#3f2d20"]);
+    $("presets").innerHTML = ["Certifications", "Projects", "Languages", "Awards", "Volunteer Experience", "References"]
+      .map((t) => `<button type="button" data-preset="${t}">+ ${t}</button>`).join("") + `<button type="button" data-add="custom">+ Custom heading</button>`;
+    for (const [list, cfg] of Object.entries(LISTS)) {
+      $(list).innerHTML = state[list].map((item, i) => `<div class="card">
+        <div class="row"><b>${cfg.name} ${i + 1}</b><button type="button" class="danger" data-del="${list}" data-i="${i}">Remove</button></div>
+        ${Object.entries(cfg.fields).map(([k, label]) => `<label>${label}${k === "bullets"
+          ? `<textarea data-list="${list}" data-i="${i}" data-k="${k}">${esc(item[k])}</textarea>`
+          : `<input data-list="${list}" data-i="${i}" data-k="${k}" value="${esc(item[k])}">`}</label>`).join("")}
+      </div>`).join("");
+    }
+  }
+
+  const skills = () => state.skills.split(",").map((s) => s.trim()).filter(Boolean);
+  const section = (title, body) => body ? `<div class="sec"><h3>${title}</h3><div>${body}</div></div>` : "";
+  const row = (a, b, cls) => `<div class="row ${cls}"><span>${esc(a)}</span><span>${esc(b)}</span></div>`;
+
+  function swatches(id, key, title, colours) {
+    $(id).innerHTML = `<span>${title}</span><button type="button" data-key="${key}" data-colour="" title="Template default" style="background:#fff">↺</button>` +
+      colours.map((c) => `<button type="button" data-key="${key}" data-colour="${c}" aria-label="${title} ${c}" class="${state[key] === c ? "active" : ""}" style="background:${c}"></button>`).join("") +
+      `<input type="color" data-f="${key}" value="${state[key] || "#111827"}" aria-label="Custom ${title}">`;
+  }
+
+  const vars = () => (state.color ? `--c:${state.color};--line:${state.color}66;` : "") + (state.text ? `--t:${state.text};` : "");
+
+  const ICONS = { "Professional Summary": "👤", "Work Experience": "💼", Education: "🎓", "Core Skills": "⭐", Certifications: "📜", Projects: "🚀", Languages: "🌐", Awards: "🏆", "Volunteer Experience": "🤝", References: "📇" };
+  const TWO = ["side", "blush", "right", "hero"];
+  const lines = (t) => String(t || "").split("\n").map((l) => l.replace(/^\s*[-•*]\s*/, "").trim()).filter(Boolean);
+  const ul = (items) => items.length ? `<ul>${items.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` : "";
+
+  function cvHTML(d, tpl = d.template) {
+    const two = TWO.includes(tpl);
+    const sec = (title, body) => section((two ? `${ICONS[title] || "📌"} ` : "") + esc(title), body);
+    const list = d.skills.split(",").map((s) => s.trim()).filter(Boolean).map((s) => {
+      const m = s.match(/^(.*?):\s*([1-5])$/);
+      return m ? [m[1], Number(m[2])] : [s, 4];
+    });
+    let skillBody = "";
+    if (list.length) {
+      if (two) skillBody = list.map(([n, l]) => `<div class="skill">${esc(n)}<i><b style="width:${l * 20}%"></b></i></div>`).join("");
+      else if (tpl === "photo") skillBody = `<div class="chips">${list.map(([n]) => `<span>${esc(n)}</span>`).join("")}</div>`;
+      else skillBody = `<p>${list.map(([n]) => esc(n)).join(" • ")}</p>`;
+    }
+    const summary = sec("Professional Summary", d.summary && `<p>${esc(d.summary)}</p>`);
+    const exp = sec("Work Experience", d.experience.map((x) =>
+      `<div class="item"><b>${row(x.role, x.period, "")}</b>${row(x.company, x.location, "sub")}${ul(lines(x.bullets))}</div>`).join(""));
+    const edu = sec("Education", d.education.map((x) =>
+      `<div class="item"><b>${row(x.degree, x.period, "")}</b><div class="sub">${esc(x.institution)}</div><p>${esc(x.details)}</p></div>`).join(""));
+    const skills = sec("Core Skills", skillBody);
+    const extra = d.custom.map((x) => sec(x.title || "Additional Information",
+      ul(lines(x.bullets)) || `<p class="ph">Type the details for this section.</p>`)).join("");
+
+    const initials = (d.fullName || "Your Name").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+    const avatar = d.photo ? `<img class="avatar" src="${d.photo}" alt="">` : `<div class="avatar">${esc(initials)}</div>`;
+    const parts = [["✉️", d.email], ["📞", d.phone], ["📍", d.location], ["🔗", d.link]].filter(([, v]) => v.trim());
+    const contact = `<div class="contact">${two
+      ? parts.map(([icon, v]) => `<div>${icon} ${esc(v)}</div>`).join("")
+      : parts.map(([, v]) => esc(v)).join(" | ")}</div>`;
+    const header = (pic) => `<header>${pic ? avatar : ""}<div><h1>${esc(d.fullName || "Your Name")}</h1>
+      <div class="title">${esc(d.jobTitle)}</div>${two ? "" : contact}</div></header>`;
+
+    if (!two) return header(tpl === "photo") + summary + exp + edu + skills + extra;
+    const top = tpl === "hero";
+    return `${top ? header(true) : ""}<div class="wrap"><aside>${top ? "" : avatar}${contact}${skills}${edu}</aside>
+      <div class="main">${top ? "" : header(false)}${summary}${exp}${extra}</div></div>`;
+  }
+
+  function renderPreview() {
+    $("cv").className = `cv ${state.template}${TWO.includes(state.template) ? " cr" : ""}`;
+    $("cv").style.cssText = vars();
+    $("cv").innerHTML = cvHTML(state);
+    const checks = [
+      [state.fullName && state.email && state.phone, "Add your name, email and phone"],
+      [state.summary.length >= 80, "Write a 3–4 line summary"],
+      [state.experience.length, "Add work, internship or project experience"],
+      [state.experience.some((x) => /\d/.test(x.bullets || "")), "Put a number in an achievement (e.g. 20%)"],
+      [state.education.length, "Add your education"],
+      [skills().length >= 5, "List at least 5 skills"]
+    ];
+    const todo = checks.filter((c) => !c[0]);
+    const score = Math.round((checks.length - todo.length) / checks.length * 100);
+    $("meter").innerHTML = `<b>CV completeness: ${score}%</b><progress max="100" value="${score}"></progress>${state.email === "emily.carter@example.com" ? "This is example data. Replace it with your details, or press Clear all." : todo.length ? "Next: " + todo[0][1] : "All basics done. Check spelling before sending."}`;
+  }
+
+  function showGallery() {
+    $("thumbs").innerHTML = Object.entries(TEMPLATES).map(([id, [name, desc]]) =>
+      `<div class="tcard ${state.template === id ? "active" : ""}"><div class="thumb" aria-hidden="true"><article class="cv ${id}${TWO.includes(id) ? " cr" : ""}" style="${vars()}">${cvHTML(sample(), id)}</article></div>
+      <button type="button" class="pick" data-tpl="${id}">${name}<small>${desc}</small><small>${id === "photo" || TWO.includes(id) ? "🎨 Creative design" : "✅ ATS-friendly"}</small></button></div>`).join("");
+    document.body.classList.add("picking");
+    scrollTo(0, 0);
+  }
+
+  // Keyword checker: whole words witharak, agata thiyena full stops ain karala
+  const STOP = new Set("the and for with that this from have will your you are our not but all can has had was were their they them been into more other such than then these those very what when where which who why how about across after also any because before between both each either few further here its just most must only over own same should some through under until while work working role team experience skills ability strong good knowledge years year including using used well within of to in on as an or be is we it at by if do so no up us etc e.g i.e".split(" "));
+  const words = (text) => (text.toLowerCase().match(/[a-z0-9+#.-]+/g) || [])
+    .map((w) => w.replace(/^-+|[.-]+$/g, ""))
+    .filter((w) => w.length > 1 && !STOP.has(w) && !/^\d+$/.test(w));
+
+  function checkKeywords() {
+    const counts = new Map();
+    words($("jd").value).forEach((w) => counts.set(w, (counts.get(w) || 0) + 1));
+    if (!counts.size) { $("kwResult").textContent = "Paste a job description first."; return; }
+    const cvText = [state.jobTitle, state.summary, state.skills,
+      ...[...state.experience, ...state.education, ...state.custom].flatMap((o) => Object.values(o))].join("\n");
+    const have = new Set(words(cvText));
+    const top = [...counts].sort((a, b) => b[1] - a[1]).slice(0, 15).map(([w]) => w);
+    const list = (title, items) => `<p><b>${title} (${items.length}):</b> ${esc(items.join(", ") || "None")}</p>`;
+    const missing = top.filter((w) => !have.has(w));
+    $("kwResult").innerHTML = list("Matched", top.filter((w) => have.has(w))) +
+      `<p><b>Missing (${missing.length}):</b> click a word to add it to Skills, only if you really have that skill.</p>` +
+      missing.map((w) => `<button type="button" class="chip" data-word="${esc(w)}">+ ${esc(w)}</button>`).join("");
+  }
+
+  // Data makena button walata click 2k one
+  function confirmClick(btn, action) {
+    const label = btn.textContent;
+    let timer;
+    btn.addEventListener("click", () => {
+      if (btn.dataset.armed) {
+        delete btn.dataset.armed;
+        action();
+        renderEditor();
+        update();
+      } else {
+        btn.dataset.armed = "1";
+        btn.textContent = "Click again to confirm";
+      }
+      clearTimeout(timer);
+      if (!btn.dataset.armed) btn.textContent = label;
+      else timer = setTimeout(() => { delete btn.dataset.armed; btn.textContent = label; }, 3000);
+    });
+  }
+  const showAd = () => { if (AD_URL.startsWith("https://")) window.open(AD_URL, "_blank", "noopener,noreferrer"); };
+  confirmClick($("sampleBtn"), () => { showAd(); state = { ...sample(), template: state.template, color: state.color, text: state.text }; });
+  confirmClick($("resetBtn"), () => state = { ...blank(), template: state.template, color: state.color, text: state.text });
+
+  document.addEventListener("input", (e) => {
+    const { f, list, i, k } = e.target.dataset;
+    if (f) state[f] = e.target.value;
+    else if (list) state[list][i][k] = e.target.value;
+    else return;
+    update();
+  });
+
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    const { tpl, add, del, i, key, colour, word, preset } = btn.dataset;
+    if (tpl) {
+      const empty = !(state.fullName || state.email || state.summary || state.skills || state.experience.length || state.education.length);
+      if (empty) state = { ...sample(), template: state.template, color: state.color, text: state.text, photo: state.photo };
+      state.template = tpl; document.body.classList.remove("picking"); scrollTo(0, 0); }
+    else if (key) state[key] = colour;
+    else if (word) state.skills = [...state.skills.split(",").map((s) => s.trim()).filter(Boolean), word].join(", ");
+    else if (add) state[add].push({});
+    else if (preset) state.custom.push({ title: preset, bullets: "" });
+    else if (del) state[del].splice(Number(i), 1);
+    else return;
+    renderEditor();
+    update();
+    if (word) checkKeywords();
+    if (preset || add === "custom") document.querySelector(".preview").scrollTop = 1e6;
+  });
+
+  $("noPhoto").addEventListener("click", () => { state.photo = ""; update(); });
+  $("photo").addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const img = new Image();
+    img.onload = () => {
+      const side = Math.min(img.width, img.height);
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 320;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, 320, 320);
+      ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 320, 320);
+      URL.revokeObjectURL(img.src);
+      state.photo = canvas.toDataURL("image/jpeg", 0.85);
+      update();
+    };
+    img.src = URL.createObjectURL(file);
+    e.target.value = "";
+  });
+
+  $("backBtn").addEventListener("click", showGallery);
+  const hasAd = AD_URL.startsWith("https://");
+  $("adNote").hidden = !hasAd;
+  $("kwBtn").addEventListener("click", checkKeywords);
+  $("printBtn").addEventListener("click", () => {
+    showAd();
+    window.print();
+  });
+
+  renderEditor();
+  renderPreview();
+  showGallery();
+})();
+</script>
+</body>
+</html>
