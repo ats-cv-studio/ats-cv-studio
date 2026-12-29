@@ -1,12 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="monetag" content="644758a675f47fb4bdf7ca23803828ec">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ATS CV STUDIO</title>
-<meta name="description" content="Free ATS-friendly CV builder with single-column templates and instant PDF export.">
-<link rel="canonical" href="https://ats-cv-studio.github.io/ats-cv-studio/">
 <style>
 :root{--primary:#0f172a;--accent:#2563eb;--border:#cbd5e1;--text:#1e293b}
 *{box-sizing:border-box}
@@ -146,7 +143,7 @@ textarea{resize:vertical;min-height:80px}
 </head>
 <body class="picking">
 <header class="topbar">
-  <h1>ATS-CV-STUDIO</h1>
+  <h1>ATS CV STUDIO</h1>
   <div class="actions">
     <button type="button" id="sampleBtn">Load sample CV</button>
     <button type="button" id="resetBtn">Clear all</button>
@@ -206,7 +203,7 @@ textarea{resize:vertical;min-height:80px}
 <script>
 (() => {
   // Ad links: palaweni eka Print button ekata, deweni eka Check keywords button ekata
-  const AD_URLS = ["https://uplcm.com/4/12597049", "https://asiafilm.org/4/04fca2ac657d2c81b45e5abcd0ca5888"];
+  const AD_URLS = ["https://full-measure.org/4/6a044ab20d1c2558f74298288bbfdb3e", "https://uplcm.com/4/12596771"];
   const KEY = "ats_cv_builder_state_v2";
   const $ = (id) => document.getElementById(id);
 
@@ -476,9 +473,21 @@ textarea{resize:vertical;min-height:80px}
     if ($("jd").value.trim()) showAd(AD_URLS[1]);
     checkKeywords();
   });
-  $("printBtn").addEventListener("click", () => {
-    showAd(AD_URLS[0]);
-    window.print();
+  // Phone wala aluth tab eka open unama print eka wada karanne na, e nisa tap 2k
+  const isPhone = /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent) || matchMedia("(pointer: coarse)").matches;
+  let adShown = false;
+  $("printBtn").addEventListener("click", (e) => {
+    const btn = e.currentTarget;
+    if (!isPhone) { showAd(AD_URLS[0]); window.print(); return; }
+    if (!adShown) {
+      adShown = true;
+      showAd(AD_URLS[0]);
+      btn.textContent = "Tap again to save PDF";
+    } else {
+      adShown = false;
+      btn.textContent = "Print / Save PDF";
+      window.print();
+    }
   });
 
   renderEditor();
