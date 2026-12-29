@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ATS-Friendly CV Builder</title>
+<title>ATS CV STUDIO</title>
 <style>
 :root{--primary:#0f172a;--accent:#2563eb;--border:#cbd5e1;--text:#1e293b}
 *{box-sizing:border-box}
@@ -98,7 +98,7 @@ textarea{resize:vertical;min-height:80px}
 .cr aside{padding:28px 20px;background:color-mix(in srgb,var(--c) 10%,#fff)}
 .cr .main{padding:28px 26px}
 .cr aside .avatar{margin:0 auto 18px}
-.cr aside .row{display:block}
+.cr aside .row,.cr aside .row span{display:block}
 .cr .contact div{margin-bottom:5px}
 .cr header{border:0;padding:0}
 .skill{margin-bottom:8px}
@@ -125,29 +125,32 @@ textarea{resize:vertical;min-height:80px}
 @media screen and (max-width:600px){#thumbs{grid-template-columns:repeat(2,160px);gap:10px}.thumb{height:223px}.thumb .cv{transform:scale(.198)}}
 @media screen and (max-width:1024px){main{grid-template-columns:minmax(0,1fr)}.preview{position:static;max-height:none}.topbar{position:static}.preview .cv{padding:26px 22px;min-height:0}}
 @media(max-width:600px){.grid{grid-template-columns:1fr}}
-@page{size:A4;margin:11mm 13mm}
+@page{size:A4;margin:0}
 @media print{
-  .cr .wrap{min-height:270mm}
-  .hero .wrap{min-height:230mm}
+  .cr .wrap{min-height:calc(100vh - 2px)}
+  .hero .wrap{min-height:calc(100vh - 190px)}
   .sec:has(.ph){display:none}
   body{background:#fff}
   .topbar,.editor,#gallery{display:none!important}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   main,.picking main{display:block;margin:0;padding:0;max-width:none}
   .preview{position:static;max-height:none;overflow:visible}
-  .cv,.cv.compact{box-shadow:none;padding:0;max-width:none;min-height:0}
+  .cv,.cv.compact{box-shadow:none;padding:11mm 13mm;max-width:none;min-height:0;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+  .cv.cr{padding:0}
+  .cr aside,.cr .main{-webkit-box-decoration-break:clone;box-decoration-break:clone}
 }
 </style>
 </head>
 <body class="picking">
 <header class="topbar">
-  <h1>ATS CV Builder &amp; Keyword Checker</h1>
+  <h1>ATS CV STUDIO</h1>
   <div class="actions">
     <button type="button" id="sampleBtn">Load sample CV</button>
     <button type="button" id="resetBtn">Clear all</button>
     <button type="button" class="primary" id="printBtn">Print / Save PDF</button>
   </div>
-  <div class="note" id="adNote" hidden>“Load sample CV” and “Print / Save PDF” also open a sponsored ad in a new tab.</div>
+  <div class="note">To save: in the print window choose <b>Save as PDF</b>, not “Microsoft Print to PDF”.</div>
+  <div class="note">“Print / Save PDF” and “Check keywords” also open a sponsored ad in a new tab.</div>
 </header>
 
 <section id="gallery">
@@ -172,8 +175,10 @@ textarea{resize:vertical;min-height:80px}
       <label>Location<input data-f="location"></label>
       <label>LinkedIn / portfolio<input data-f="link"></label>
     </div>
-    <label>Profile photo (for Photo and Creative templates)<input type="file" id="photo" accept="image/*"></label>
+    <div id="photoBox">
+    <label>Profile photo<input type="file" id="photo" accept="image/*"></label>
     <button type="button" id="noPhoto">Remove photo</button>
+    </div>
     <h2>Professional summary</h2>
     <label>3–4 lines with your strengths and results<textarea data-f="summary"></textarea></label>
     <h2>Work experience</h2>
@@ -197,8 +202,8 @@ textarea{resize:vertical;min-height:80px}
 
 <script>
 (() => {
-  // Oyage ad link eka methana danna (https://...). Sample CV saha Print buttons dekatama. Hishwa nam ad na.
-  const AD_URL = "";
+  // Ad links: palaweni eka Print button ekata, deweni eka Check keywords button ekata
+  const AD_URLS = ["https://uplcm.com/4/12597049", "https://asiafilm.org/4/04fca2ac657d2c81b45e5abcd0ca5888"];
   const KEY = "ats_cv_builder_state_v2";
   const $ = (id) => document.getElementById(id);
 
@@ -304,7 +309,7 @@ textarea{resize:vertical;min-height:80px}
 
   function cvHTML(d, tpl = d.template) {
     const two = TWO.includes(tpl);
-    const sec = (title, body) => section((two ? `${ICONS[title] || "📌"} ` : "") + esc(title), body);
+    const sec = (title, body) => section((two ? `${Object.hasOwn(ICONS, title) ? ICONS[title] : "📌"} ` : "") + esc(title), body);
     const list = d.skills.split(",").map((s) => s.trim()).filter(Boolean).map((s) => {
       const m = s.match(/^(.*?):\s*([1-5])$/);
       return m ? [m[1], Number(m[2])] : [s, 4];
@@ -343,6 +348,7 @@ textarea{resize:vertical;min-height:80px}
     $("cv").className = `cv ${state.template}${TWO.includes(state.template) ? " cr" : ""}`;
     $("cv").style.cssText = vars();
     $("cv").innerHTML = cvHTML(state);
+    $("photoBox").hidden = !(state.template === "photo" || TWO.includes(state.template));
     const checks = [
       [state.fullName && state.email && state.phone, "Add your name, email and phone"],
       [state.summary.length >= 80, "Write a 3–4 line summary"],
@@ -404,8 +410,8 @@ textarea{resize:vertical;min-height:80px}
       else timer = setTimeout(() => { delete btn.dataset.armed; btn.textContent = label; }, 3000);
     });
   }
-  const showAd = () => { if (AD_URL.startsWith("https://")) window.open(AD_URL, "_blank", "noopener,noreferrer"); };
-  confirmClick($("sampleBtn"), () => { showAd(); state = { ...sample(), template: state.template, color: state.color, text: state.text }; });
+  const showAd = (url) => window.open(url, "_blank", "noopener,noreferrer");
+  confirmClick($("sampleBtn"), () => state = { ...sample(), template: state.template, color: state.color, text: state.text });
   confirmClick($("resetBtn"), () => state = { ...blank(), template: state.template, color: state.color, text: state.text });
 
   document.addEventListener("input", (e) => {
@@ -453,16 +459,22 @@ textarea{resize:vertical;min-height:80px}
       state.photo = canvas.toDataURL("image/jpeg", 0.85);
       update();
     };
+    img.onerror = () => alert("This picture could not be opened. Please choose a JPG or PNG file.");
     img.src = URL.createObjectURL(file);
     e.target.value = "";
   });
 
+  const pageTitle = document.title;
+  addEventListener("beforeprint", () => document.title = `${state.fullName || "My"} - CV`);
+  addEventListener("afterprint", () => document.title = pageTitle);
+
   $("backBtn").addEventListener("click", showGallery);
-  const hasAd = AD_URL.startsWith("https://");
-  $("adNote").hidden = !hasAd;
-  $("kwBtn").addEventListener("click", checkKeywords);
+  $("kwBtn").addEventListener("click", () => {
+    if ($("jd").value.trim()) showAd(AD_URLS[1]);
+    checkKeywords();
+  });
   $("printBtn").addEventListener("click", () => {
-    showAd();
+    showAd(AD_URLS[0]);
     window.print();
   });
 
